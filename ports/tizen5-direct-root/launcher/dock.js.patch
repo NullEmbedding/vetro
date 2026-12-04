@@ -1,0 +1,13 @@
+--- tools/vetro-reference/app/service/dock.js	2026-12-01 21:31:23.815384547 -0500
++++ /tmp/opencode/launcher-port/dock.js	2026-12-01 23:07:00.622996337 -0500
+@@ -529,8 +529,8 @@
+         'rm -f ' + FIFO,
+         'cd ' + q(this.dir),
+         'systemd-run --unit=' + UNIT + ' --collect -p WorkingDirectory=' + q(this.dir) + ' -p KillSignal=SIGKILL -p Nice=-10 -p StandardOutput=null -p StandardError=null -p Restart=on-failure -p RestartSec=200ms ' +
+-            '/usr/bin/env ' + env + ' /usr/bin/dotnet ' + args + ' >/dev/null 2>&1 || ' +
+-        '{ ' + env + ' nice -n -10 setsid nohup /usr/bin/dotnet ' + args + ' </dev/null >/dev/null 2>&1 & }',
++            '/usr/bin/env ' + env + ' /opt/vetro-direct/dotnet21host-tv ' + args + ' >/dev/null 2>&1 || ' +
++        '{ ' + env + ' nice -n -10 setsid nohup /opt/vetro-direct/dotnet21host-tv ' + args + ' </dev/null >/dev/null 2>&1 & }',
+         PREVIEW_OFF,
+         'echo started'
+     ].join('\n');

@@ -1,0 +1,13 @@
+[Unit]
+Description=Vetro root helper
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/vetro-direct/vetro-root-helper
+Restart=always
+RestartSec=1
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

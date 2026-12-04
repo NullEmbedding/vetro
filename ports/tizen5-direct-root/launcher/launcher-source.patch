@@ -1,0 +1,47 @@
+diff -ruN --exclude bin --exclude obj --exclude 'dotnet21host*' --exclude build-launcher-wgt.cjs --exclude dock.js tools/vetro-reference/dock/Launcher.csproj /tmp/opencode/launcher-port/Launcher.csproj
+--- tools/vetro-reference/dock/Launcher.csproj	2026-12-01 21:31:27.907395974 -0500
++++ /tmp/opencode/launcher-port/Launcher.csproj	2026-12-01 23:02:06.888095970 -0500
+@@ -1,7 +1,7 @@
+ <Project Sdk="Microsoft.NET.Sdk">
+   <PropertyGroup>
+     <OutputType>Exe</OutputType>
+-    <TargetFramework>netcoreapp3.1</TargetFramework>
++    <TargetFramework>netcoreapp2.1</TargetFramework><RuntimeFrameworkVersion>2.1.4</RuntimeFrameworkVersion>
+     <AssemblyName>tvlauncher-dotnet</AssemblyName>
+     <RootNamespace>Launcher</RootNamespace>
+     <Nullable>disable</Nullable>
+diff -ruN --exclude bin --exclude obj --exclude 'dotnet21host*' --exclude build-launcher-wgt.cjs --exclude dock.js tools/vetro-reference/dock/src/Native/Libc.cs /tmp/opencode/launcher-port/src/Native/Libc.cs
+--- tools/vetro-reference/dock/src/Native/Libc.cs	2026-12-01 21:31:28.359397229 -0500
++++ /tmp/opencode/launcher-port/src/Native/Libc.cs	2026-12-01 23:08:26.388835893 -0500
+@@ -10,6 +10,7 @@
+     internal static class Libc
+     {
+         private const string C = "libc.so.6";
++        private const string DL = "libdl.so.2";   // glibc 2.24 keeps dlopen/dlsym in libdl
+         public const int O_RDONLY = 0;
+         public const int O_RDWR = 2;
+         public const int O_NONBLOCK = 0x800;   // Linux (ARM and x86)
+@@ -35,5 +36,8 @@
+         [DllImport(C)] public static extern int system(string command);
+         [DllImport(C, SetLastError = true)] public static extern int inotify_init1(int flags);
+         [DllImport(C, SetLastError = true)] public static extern int inotify_add_watch(int fd, string path, uint mask);
++        // NativeLibrary is .NET Core 3.0+. The TV runtime is 2.1.4, so use libc directly.
++        [DllImport(DL, SetLastError = true)] public static extern IntPtr dlopen(string filename, int flags);
++        [DllImport(DL, SetLastError = true)] public static extern IntPtr dlsym(IntPtr handle, string symbol);
+     }
+ }
+diff -ruN --exclude bin --exclude obj --exclude 'dotnet21host*' --exclude build-launcher-wgt.cjs --exclude dock.js tools/vetro-reference/dock/src/Program.cs /tmp/opencode/launcher-port/src/Program.cs
+--- tools/vetro-reference/dock/src/Program.cs	2026-12-01 21:31:28.395397329 -0500
++++ /tmp/opencode/launcher-port/src/Program.cs	2026-12-01 23:02:25.700553062 -0500
+@@ -2377,8 +2377,9 @@
+             if (_ecoreKeyDown >= 0) return;
+             try
+             {
+-                IntPtr lib = System.Runtime.InteropServices.NativeLibrary.Load("libecore_input.so.1");
+-                _ecoreKeyDown = Marshal.ReadInt32(System.Runtime.InteropServices.NativeLibrary.GetExport(lib, "ECORE_EVENT_KEY_DOWN"));
++                IntPtr lib = Libc.dlopen("libecore_input.so.1", 2 /* RTLD_NOW */);
++                IntPtr symbol = lib == IntPtr.Zero ? IntPtr.Zero : Libc.dlsym(lib, "ECORE_EVENT_KEY_DOWN");
++                _ecoreKeyDown = Marshal.ReadInt32(symbol);
+             }
+             catch (Exception ex) { Log("home: preload key event: " + ex.Message); }
+         }
